@@ -85,7 +85,14 @@ export function ScoreRing({ score }: { score: number }) {
   const c = 2 * Math.PI * r;
   const color = score >= 75 ? "#10b981" : score >= 50 ? "#f59e0b" : "#f43f5e";
   return (
-    <svg width="88" height="88" viewBox="0 0 88 88" className="shrink-0" role="img" aria-label={`${score}% match`}>
+    <svg
+      width="88"
+      height="88"
+      viewBox="0 0 88 88"
+      className="shrink-0"
+      role="img"
+      aria-label={`${score}% match`}
+    >
       <circle cx="44" cy="44" r={r} fill="none" stroke="#e2e8f0" strokeWidth="8" />
       <circle
         cx="44"

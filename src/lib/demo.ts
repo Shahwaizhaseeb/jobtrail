@@ -9,13 +9,62 @@ export const SAMPLES: {
   daysAgo: number | null;
   salary: string;
 }[] = [
-  { company: "Stripe", role: "Software Engineer, New Grad", location: "Remote (US)", status: "interview", daysAgo: 12, salary: "$140k–$165k" },
-  { company: "Figma", role: "Frontend Engineer", location: "San Francisco, CA", status: "applied", daysAgo: 5, salary: "$130k–$160k" },
-  { company: "Notion", role: "Full-Stack Engineer", location: "New York, NY", status: "applied", daysAgo: 8, salary: "" },
-  { company: "Datadog", role: "Software Engineer I", location: "Boston, MA", status: "rejected", daysAgo: 20, salary: "" },
-  { company: "Vercel", role: "Developer Experience Engineer", location: "Remote", status: "wishlist", daysAgo: null, salary: "" },
-  { company: "Linear", role: "Product Engineer", location: "Remote", status: "wishlist", daysAgo: null, salary: "" },
-  { company: "Shopify", role: "Backend Developer", location: "Toronto, ON", status: "offer", daysAgo: 30, salary: "$125k CAD" },
+  {
+    company: "Stripe",
+    role: "Software Engineer, New Grad",
+    location: "Remote (US)",
+    status: "interview",
+    daysAgo: 12,
+    salary: "$140k–$165k",
+  },
+  {
+    company: "Figma",
+    role: "Frontend Engineer",
+    location: "San Francisco, CA",
+    status: "applied",
+    daysAgo: 5,
+    salary: "$130k–$160k",
+  },
+  {
+    company: "Notion",
+    role: "Full-Stack Engineer",
+    location: "New York, NY",
+    status: "applied",
+    daysAgo: 8,
+    salary: "",
+  },
+  {
+    company: "Datadog",
+    role: "Software Engineer I",
+    location: "Boston, MA",
+    status: "rejected",
+    daysAgo: 20,
+    salary: "",
+  },
+  {
+    company: "Vercel",
+    role: "Developer Experience Engineer",
+    location: "Remote",
+    status: "wishlist",
+    daysAgo: null,
+    salary: "",
+  },
+  {
+    company: "Linear",
+    role: "Product Engineer",
+    location: "Remote",
+    status: "wishlist",
+    daysAgo: null,
+    salary: "",
+  },
+  {
+    company: "Shopify",
+    role: "Backend Developer",
+    location: "Toronto, ON",
+    status: "offer",
+    daysAgo: 30,
+    salary: "$125k CAD",
+  },
 ];
 
 const STRIPE_JD = `Software Engineer, New Grad (sample posting)
@@ -31,7 +80,14 @@ const STRIPE_ANALYSIS: AiAnalysis = {
   matchScore: 78,
   summary:
     "Strong frontend and full-stack fundamentals line up well with this role. The biggest lever is showing backend reliability work: tests, data consistency and API design.",
-  matchedSkills: ["TypeScript", "React", "REST API design", "SQL", "Git & code review", "Cross-functional teamwork"],
+  matchedSkills: [
+    "TypeScript",
+    "React",
+    "REST API design",
+    "SQL",
+    "Git & code review",
+    "Cross-functional teamwork",
+  ],
   missingSkills: ["Ruby / Java / Go", "Distributed systems", "Payments domain"],
   tailoredBullets: [
     "Designed and shipped a typed REST API (Next.js, SQLite) serving a kanban app, with input validation and optimistic UI updates",
@@ -69,9 +125,7 @@ export function demoApplications(): Application[] {
       url: "",
       salary: s.salary,
       status: s.status,
-      jobDescription: isStripe
-        ? STRIPE_JD
-        : `Sample posting for ${s.role} at ${s.company}.`,
+      jobDescription: isStripe ? STRIPE_JD : `Sample posting for ${s.role} at ${s.company}.`,
       notes: "Demo data: sign in to track your own applications.",
       appliedAt: s.daysAgo === null ? null : iso(s.daysAgo).slice(0, 10),
       createdAt: iso((s.daysAgo ?? 2) + 1),

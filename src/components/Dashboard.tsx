@@ -20,10 +20,7 @@ export default function Dashboard() {
   const demo = !auth.owner;
 
   const load = useCallback(async () => {
-    const [appsRes, authRes] = await Promise.all([
-      fetch("/api/applications"),
-      fetch("/api/auth"),
-    ]);
+    const [appsRes, authRes] = await Promise.all([fetch("/api/applications"), fetch("/api/auth")]);
     setApps(await appsRes.json());
     setAuth(await authRes.json());
     setNow(Date.now());
@@ -63,9 +60,7 @@ export default function Dashboard() {
       submitted,
       active: by.applied + by.interview,
       responseRate: submitted ? Math.round((responded / submitted) * 100) : 0,
-      interviewRate: submitted
-        ? Math.round(((by.interview + by.offer) / submitted) * 100)
-        : 0,
+      interviewRate: submitted ? Math.round(((by.interview + by.offer) / submitted) * 100) : 0,
       thisWeek,
     };
   }, [apps, now]);
@@ -150,9 +145,9 @@ export default function Dashboard() {
         </div>
         {!loading && demo && (
           <div className="border-t border-indigo-100 bg-indigo-50 px-6 py-2 text-center text-sm text-indigo-800">
-            You&apos;re viewing a <strong>live demo</strong> with sample data. Drag cards around, then
-            open the <strong>Stripe</strong> card&apos;s ✨ AI Assistant tab to see a sample fit analysis.
-            Changes aren&apos;t saved.
+            You&apos;re viewing a <strong>live demo</strong> with sample data. Drag cards around,
+            then open the <strong>Stripe</strong> card&apos;s ✨ AI Assistant tab to see a sample
+            fit analysis. Changes aren&apos;t saved.
           </div>
         )}
       </header>
@@ -160,10 +155,22 @@ export default function Dashboard() {
       <main className="mx-auto max-w-[1400px] px-6 py-6">
         <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
           <Stat label="Tracked" value={apps.length} hint={`${stats.by.wishlist} on wishlist`} />
-          <Stat label="Submitted" value={stats.submitted} hint={`${stats.thisWeek} in the last 7 days`} />
+          <Stat
+            label="Submitted"
+            value={stats.submitted}
+            hint={`${stats.thisWeek} in the last 7 days`}
+          />
           <Stat label="Active" value={stats.active} hint="applied or interviewing" />
-          <Stat label="Response rate" value={`${stats.responseRate}%`} hint="heard back of submitted" />
-          <Stat label="Interview rate" value={`${stats.interviewRate}%`} hint={`${stats.by.offer} offer${stats.by.offer === 1 ? "" : "s"}`} />
+          <Stat
+            label="Response rate"
+            value={`${stats.responseRate}%`}
+            hint="heard back of submitted"
+          />
+          <Stat
+            label="Interview rate"
+            value={`${stats.interviewRate}%`}
+            hint={`${stats.by.offer} offer${stats.by.offer === 1 ? "" : "s"}`}
+          />
         </section>
 
         <section className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
@@ -211,9 +218,7 @@ export default function Dashboard() {
                 }`}
               >
                 <div className="flex items-center justify-between px-2 py-1.5">
-                  <h2 className="text-sm font-semibold text-slate-700">
-                    {STATUS_LABELS[status]}
-                  </h2>
+                  <h2 className="text-sm font-semibold text-slate-700">{STATUS_LABELS[status]}</h2>
                   <span className="rounded-full bg-white px-2 text-xs font-medium text-slate-500">
                     {items.length}
                   </span>
@@ -227,9 +232,7 @@ export default function Dashboard() {
                     <Card key={a.id} app={a} onOpen={() => setSelected(a.id)} />
                   ))}
                   {!loading && items.length === 0 && (
-                    <p className="px-2 py-6 text-center text-xs text-slate-400">
-                      Drop cards here
-                    </p>
+                    <p className="px-2 py-6 text-center text-xs text-slate-400">Drop cards here</p>
                   )}
                 </div>
               </div>
@@ -273,7 +276,7 @@ export default function Dashboard() {
 function Stat({ label, value, hint }: { label: string; value: number | string; hint: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
       <p className="mt-0.5 text-xs text-slate-400">{hint}</p>
     </div>
@@ -300,9 +303,7 @@ function Card({ app, onOpen }: { app: Application; onOpen: () => void }) {
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
         {app.location && <span className="truncate">{app.location}</span>}
-        {app.appliedAt && (
-          <span className="text-slate-400">· {daysSince(app.appliedAt)}</span>
-        )}
+        {app.appliedAt && <span className="text-slate-400">· {daysSince(app.appliedAt)}</span>}
       </div>
       {(app.analysis || app.salary) && (
         <div className="mt-2 flex items-center gap-1.5">

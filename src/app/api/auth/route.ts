@@ -1,10 +1,4 @@
-import {
-  authEnabled,
-  checkPassword,
-  endSession,
-  isOwner,
-  startSession,
-} from "@/lib/auth";
+import { authEnabled, checkPassword, endSession, isOwner, startSession } from "@/lib/auth";
 
 // Who am I?
 export async function GET() {

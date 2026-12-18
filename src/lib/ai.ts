@@ -19,9 +19,7 @@ function anthropic() {
 }
 
 const AnalysisSchema = z.object({
-  matchScore: z
-    .number()
-    .describe("0-100: how well the candidate's resume fits this job"),
+  matchScore: z.number().describe("0-100: how well the candidate's resume fits this job"),
   summary: z
     .string()
     .describe("Two sentences: the overall fit and the single biggest lever to improve it"),
@@ -30,13 +28,13 @@ const AnalysisSchema = z.object({
     .describe("Skills/requirements from the posting the resume already shows (max 10, short)"),
   missingSkills: z
     .array(z.string())
-    .describe("Important requirements from the posting the resume lacks or doesn't show (max 8, short)"),
+    .describe(
+      "Important requirements from the posting the resume lacks or doesn't show (max 8, short)",
+    ),
   tailoredBullets: z
     .array(z.string())
     .describe("4-6 resume bullets rewritten from the candidate's real experience to fit this job"),
-  interviewTips: z
-    .array(z.string())
-    .describe("3-5 specific things to prepare for this interview"),
+  interviewTips: z.array(z.string()).describe("3-5 specific things to prepare for this interview"),
 });
 
 const SYSTEM = `You are an expert technical recruiter and resume coach.

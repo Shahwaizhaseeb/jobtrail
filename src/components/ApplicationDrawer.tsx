@@ -1,12 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
-import {
-  STATUSES,
-  STATUS_LABELS,
-  type Application,
-  type ApplicationInput,
-} from "@/lib/types";
+import { STATUSES, STATUS_LABELS, type Application, type ApplicationInput } from "@/lib/types";
 import { CompanyAvatar, CopyButton, STATUS_STYLES, ScoreRing, Spinner } from "./ui";
 
 interface Props {
@@ -49,9 +44,10 @@ export default function ApplicationDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const set = (key: keyof ApplicationInput) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
-  ) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set =
+    (key: keyof ApplicationInput) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+      setForm((f) => ({ ...f, [key]: e.target.value }));
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -128,58 +124,81 @@ export default function ApplicationDrawer({
           {tab === "details" || !app ? (
             <form onSubmit={save} className="px-6 py-5">
               <fieldset disabled={readOnly} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="Company *">
-                  <input required value={form.company} onChange={set("company")} className={input} />
-                </Field>
-                <Field label="Role *">
-                  <input required value={form.role} onChange={set("role")} className={input} />
-                </Field>
-                <Field label="Location">
-                  <input value={form.location} onChange={set("location")} className={input} />
-                </Field>
-                <Field label="Salary">
-                  <input value={form.salary} onChange={set("salary")} placeholder="$120k–$140k" className={input} />
-                </Field>
-                <Field label="Status">
-                  <select value={form.status} onChange={set("status")} className={input}>
-                    {STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {STATUS_LABELS[s]}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Date applied">
-                  <input type="date" value={form.appliedAt ?? ""} onChange={set("appliedAt")} className={input} />
-                </Field>
-              </div>
-              <Field label="Job posting URL">
-                <div className="flex gap-2">
-                  <input value={form.url} onChange={set("url")} placeholder="https://…" className={input} />
-                  {form.url && /^https?:\/\//.test(form.url) && (
-                    <a
-                      href={form.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
-                    >
-                      Open ↗
-                    </a>
-                  )}
+                <div className="grid grid-cols-2 gap-4">
+                  <Field label="Company *">
+                    <input
+                      required
+                      value={form.company}
+                      onChange={set("company")}
+                      className={input}
+                    />
+                  </Field>
+                  <Field label="Role *">
+                    <input required value={form.role} onChange={set("role")} className={input} />
+                  </Field>
+                  <Field label="Location">
+                    <input value={form.location} onChange={set("location")} className={input} />
+                  </Field>
+                  <Field label="Salary">
+                    <input
+                      value={form.salary}
+                      onChange={set("salary")}
+                      placeholder="$120k–$140k"
+                      className={input}
+                    />
+                  </Field>
+                  <Field label="Status">
+                    <select value={form.status} onChange={set("status")} className={input}>
+                      {STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {STATUS_LABELS[s]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Date applied">
+                    <input
+                      type="date"
+                      value={form.appliedAt ?? ""}
+                      onChange={set("appliedAt")}
+                      className={input}
+                    />
+                  </Field>
                 </div>
-              </Field>
-              <Field label="Job description" hint="Paste the full posting: the AI assistant uses it.">
-                <textarea
-                  value={form.jobDescription}
-                  onChange={set("jobDescription")}
-                  rows={10}
-                  className={`${input} font-mono text-xs leading-relaxed`}
-                />
-              </Field>
-              <Field label="Notes">
-                <textarea value={form.notes} onChange={set("notes")} rows={4} className={input} />
-              </Field>
+                <Field label="Job posting URL">
+                  <div className="flex gap-2">
+                    <input
+                      value={form.url}
+                      onChange={set("url")}
+                      placeholder="https://…"
+                      className={input}
+                    />
+                    {form.url && /^https?:\/\//.test(form.url) && (
+                      <a
+                        href={form.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
+                      >
+                        Open ↗
+                      </a>
+                    )}
+                  </div>
+                </Field>
+                <Field
+                  label="Job description"
+                  hint="Paste the full posting: the AI assistant uses it."
+                >
+                  <textarea
+                    value={form.jobDescription}
+                    onChange={set("jobDescription")}
+                    rows={10}
+                    className={`${input} font-mono text-xs leading-relaxed`}
+                  />
+                </Field>
+                <Field label="Notes">
+                  <textarea value={form.notes} onChange={set("notes")} rows={4} className={input} />
+                </Field>
               </fieldset>
               {error && <p className="mt-4 text-sm text-rose-600">{error}</p>}
               {readOnly ? (
@@ -187,25 +206,25 @@ export default function ApplicationDrawer({
                   Demo data is read-only. Sign in to edit applications.
                 </p>
               ) : (
-              <div className="flex items-center gap-2 pt-6">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
-                >
-                  {saving && <Spinner />}
-                  {app ? "Save changes" : "Add application"}
-                </button>
-                {app && (
+                <div className="flex items-center gap-2 pt-6">
                   <button
-                    type="button"
-                    onClick={remove}
-                    className="ml-auto rounded-lg px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"
+                    type="submit"
+                    disabled={saving}
+                    className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-60"
                   >
-                    Delete
+                    {saving && <Spinner />}
+                    {app ? "Save changes" : "Add application"}
                   </button>
-                )}
-              </div>
+                  {app && (
+                    <button
+                      type="button"
+                      onClick={remove}
+                      className="ml-auto rounded-lg px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"
+                    >
+                      Delete
+                    </button>
+                  )}
+                </div>
               )}
             </form>
           ) : (
@@ -281,7 +300,13 @@ function AiPanel({
       <div className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-4">
         <p className="text-sm text-slate-700">
           Compares your{" "}
-          {readOnly ? "saved resume" : <button onClick={onOpenResume} className="font-medium text-indigo-700 underline">saved resume</button>}{" "}
+          {readOnly ? (
+            "saved resume"
+          ) : (
+            <button onClick={onOpenResume} className="font-medium text-indigo-700 underline">
+              saved resume
+            </button>
+          )}{" "}
           with this job description, then rewrites your bullets for it and drafts a cover letter.
         </p>
         {readOnly && (
@@ -313,7 +338,9 @@ function AiPanel({
           </button>
         </div>
         {busy && (
-          <p className="mt-2 text-xs text-slate-500">Claude is reading the posting… this can take up to a minute.</p>
+          <p className="mt-2 text-xs text-slate-500">
+            Claude is reading the posting… this can take up to a minute.
+          </p>
         )}
         {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
       </div>
@@ -328,17 +355,31 @@ function AiPanel({
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <ChipList title="You already have" items={a.matchedSkills} tone="bg-emerald-50 text-emerald-700" />
-            <ChipList title="Gaps to address" items={a.missingSkills} tone="bg-rose-50 text-rose-700" />
+            <ChipList
+              title="You already have"
+              items={a.matchedSkills}
+              tone="bg-emerald-50 text-emerald-700"
+            />
+            <ChipList
+              title="Gaps to address"
+              items={a.missingSkills}
+              tone="bg-rose-50 text-rose-700"
+            />
           </div>
           <div>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-sm font-semibold">Tailored resume bullets</h3>
-              <CopyButton text={a.tailoredBullets.map((b) => `• ${b}`).join("\n")} label="Copy all" />
+              <CopyButton
+                text={a.tailoredBullets.map((b) => `• ${b}`).join("\n")}
+                label="Copy all"
+              />
             </div>
             <ul className="space-y-2">
               {a.tailoredBullets.map((b, i) => (
-                <li key={i} className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm">
+                <li
+                  key={i}
+                  className="flex items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm"
+                >
                   <span className="mt-0.5 text-indigo-500">•</span>
                   <span className="flex-1">{b}</span>
                   <CopyButton text={b} />

@@ -18,12 +18,12 @@
 
 ## Tech stack
 
-| Layer | Choice |
-| --- | --- |
-| Framework | Next.js 16 (App Router, Route Handlers), React 19, TypeScript |
-| Styling | Tailwind CSS v4 |
-| Database | SQLite via Node's built-in `node:sqlite` driver (no ORM, no native build step) |
-| AI | Claude (`claude-opus-5-5`) through the official Anthropic TypeScript SDK |
+| Layer      | Choice                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------- |
+| Framework  | Next.js 16 (App Router, Route Handlers), React 19, TypeScript                                        |
+| Styling    | Tailwind CSS v4                                                                                      |
+| Database   | SQLite via Node's built-in `node:sqlite` driver (no ORM, no native build step)                       |
+| AI         | Claude (`claude-opus-5-5`) through the official Anthropic TypeScript SDK                             |
 | Validation | Zod schemas → **structured outputs**, so the model's JSON is schema-checked before it reaches the UI |
 
 ### Engineering notes

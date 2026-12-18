@@ -79,16 +79,12 @@ function toApplication(r: Row): Application {
 }
 
 export function listApplications(): Application[] {
-  const rows = db()
-    .prepare("SELECT * FROM applications ORDER BY updated_at DESC")
-    .all() as Row[];
+  const rows = db().prepare("SELECT * FROM applications ORDER BY updated_at DESC").all() as Row[];
   return rows.map(toApplication);
 }
 
 export function getApplication(id: number): Application | null {
-  const row = db().prepare("SELECT * FROM applications WHERE id = ?").get(id) as
-    | Row
-    | undefined;
+  const row = db().prepare("SELECT * FROM applications WHERE id = ?").get(id) as Row | undefined;
   return row ? toApplication(row) : null;
 }
 
@@ -109,8 +105,7 @@ function clean(input: ApplicationInput): ApplicationInput {
   for (const key of Object.keys(COLUMN) as (keyof ApplicationInput)[]) {
     if (input[key] === undefined) continue;
     if (key === "status") {
-      if ((STATUSES as readonly string[]).includes(String(input.status)))
-        out.status = input.status;
+      if ((STATUSES as readonly string[]).includes(String(input.status))) out.status = input.status;
       continue;
     }
     if (key === "appliedAt") {
@@ -136,18 +131,13 @@ export function createApplication(input: ApplicationInput): Application {
   const values = [...keys.map((k) => data[k] ?? null), now, now];
   const result = db()
     .prepare(
-      `INSERT INTO applications (${cols.join(", ")}) VALUES (${cols
-        .map(() => "?")
-        .join(", ")})`,
+      `INSERT INTO applications (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
     )
     .run(...values);
   return getApplication(Number(result.lastInsertRowid))!;
 }
 
-export function updateApplication(
-  id: number,
-  input: ApplicationInput,
-): Application | null {
+export function updateApplication(id: number, input: ApplicationInput): Application | null {
   const existing = getApplication(id);
   if (!existing) return null;
   const data = clean(input);
@@ -180,22 +170,16 @@ export function saveAnalysis(id: number, analysis: AiAnalysis) {
 }
 
 export function saveCoverLetter(id: number, letter: string) {
-  db()
-    .prepare("UPDATE applications SET cover_letter = ? WHERE id = ?")
-    .run(letter, id);
+  db().prepare("UPDATE applications SET cover_letter = ? WHERE id = ?").run(letter, id);
 }
 
 export function getResume(): string {
-  const row = db().prepare("SELECT resume FROM profile WHERE id = 1").get() as
-    | Row
-    | undefined;
+  const row = db().prepare("SELECT resume FROM profile WHERE id = 1").get() as Row | undefined;
   return String(row?.resume ?? "");
 }
 
 export function setResume(resume: string) {
-  db()
-    .prepare("UPDATE profile SET resume = ? WHERE id = 1")
-    .run(resume.slice(0, 100_000));
+  db().prepare("UPDATE profile SET resume = ? WHERE id = 1").run(resume.slice(0, 100_000));
 }
 
 function seedIfEmpty(d: DatabaseSync) {
@@ -203,8 +187,7 @@ function seedIfEmpty(d: DatabaseSync) {
     n: number;
   };
   if (n > 0) return;
-  const day = (offset: number) =>
-    new Date(Date.now() - offset * 86_400_000).toISOString();
+  const day = (offset: number) => new Date(Date.now() - offset * 86_400_000).toISOString();
   const insert = d.prepare(`
     INSERT INTO applications
       (company, role, location, status, salary, applied_at, created_at, updated_at, job_description, notes)

@@ -31,7 +31,10 @@ export default function SignInModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
-      <form onSubmit={submit} className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+      <form
+        onSubmit={submit}
+        className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl"
+      >
         <h2 className="text-lg font-semibold">Owner sign in</h2>
         <p className="mt-1 text-sm text-slate-500">
           Sign in to track your own applications and use the AI assistant.

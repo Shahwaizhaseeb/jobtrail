@@ -4,9 +4,7 @@ import { isOwner } from "@/lib/auth";
 import type { Application } from "@/lib/types";
 
 /** Loads the application + resume for an AI request, or throws a user-facing error. */
-export async function loadContext(
-  request: Request,
-): Promise<{ app: Application; resume: string }> {
+export async function loadContext(request: Request): Promise<{ app: Application; resume: string }> {
   // AI calls spend the owner's API credits: owner only.
   if (!(await isOwner())) throw new AiError("Sign in to use the AI assistant.", 401);
   const { id } = (await request.json()) as { id?: number };
