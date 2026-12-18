@@ -1,5 +1,7 @@
 # JobTrail
 
+[![CI](https://github.com/Shahwaizhaseeb/jobtrail/actions/workflows/ci.yml/badge.svg)](https://github.com/Shahwaizhaseeb/jobtrail/actions/workflows/ci.yml)
+
 An AI-assisted job application tracker. Paste a job posting and Claude fills in the details; drag applications through a kanban pipeline; get a resume-fit score, tailored resume bullets and a streamed cover letter for every role.
 
 **[Live demo →](https://jobtrail-production-34955e08.up.railway.app)** (sample data, read-only)
