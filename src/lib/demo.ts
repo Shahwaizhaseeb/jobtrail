@@ -1,7 +1,7 @@
-import type { AiAnalysis, Application, Status } from "./types";
+﻿import type { AiAnalysis, Application, Status } from "./schemas";
 
 /** Sample data: seeds a fresh database and is what signed-out visitors see. */
-export const SAMPLES: {
+const SAMPLES: {
   company: string;
   role: string;
   location: string;
@@ -15,7 +15,7 @@ export const SAMPLES: {
     location: "Remote (US)",
     status: "interview",
     daysAgo: 12,
-    salary: "$140k–$165k",
+    salary: "$140kâ€“$165k",
   },
   {
     company: "Figma",
@@ -23,7 +23,7 @@ export const SAMPLES: {
     location: "San Francisco, CA",
     status: "applied",
     daysAgo: 5,
-    salary: "$130k–$160k",
+    salary: "$130kâ€“$160k",
   },
   {
     company: "Notion",

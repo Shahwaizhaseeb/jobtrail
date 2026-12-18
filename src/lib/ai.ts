@@ -1,50 +1,46 @@
 ﻿import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { z } from "zod";
-import type { AiAnalysis, Application } from "./types";
+import { HttpError } from "./http";
+import {
+  AiAnalysisSchema,
+  ExtractedJobSchema,
+  type AiAnalysis,
+  type Application,
+  type ExtractedJob,
+} from "./schemas";
 
 const MODEL = "claude-opus-5-5";
-// On a policy decline, the API re-runs the request on a suitable fallback model.
-const fallback = () => ({
-  betas: ["server-side-fallback-2026-07-01"] as Anthropic.Beta.AnthropicBeta[],
-  fallbacks: "default" as const,
-});
 
 let client: Anthropic | null = null;
+/** Resolves ANTHROPIC_API_KEY (or an `ant auth login` profile) on first use. */
 function anthropic() {
-  // Resolves ANTHROPIC_API_KEY or an `ant auth login` profile.
   client ??= new Anthropic();
   return client;
 }
 
-const AnalysisSchema = z.object({
-  matchScore: z.number().describe("0-100: how well the candidate's resume fits this job"),
-  summary: z
-    .string()
-    .describe("Two sentences: the overall fit and the single biggest lever to improve it"),
-  matchedSkills: z
-    .array(z.string())
-    .describe("Skills/requirements from the posting the resume already shows (max 10, short)"),
-  missingSkills: z
-    .array(z.string())
-    .describe(
-      "Important requirements from the posting the resume lacks or doesn't show (max 8, short)",
-    ),
-  tailoredBullets: z
-    .array(z.string())
-    .describe("4-6 resume bullets rewritten from the candidate's real experience to fit this job"),
-  interviewTips: z.array(z.string()).describe("3-5 specific things to prepare for this interview"),
-});
+/** Shared request settings. On a policy decline, the API re-runs on a fallback model. */
+function base() {
+  return {
+    model: MODEL,
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"] as Anthropic.Beta.AnthropicBeta[],
+    fallbacks: "default" as const,
+  };
+}
 
-const SYSTEM = `You are an expert technical recruiter and resume coach.
+const COACH_SYSTEM = `You are an expert technical recruiter and resume coach.
 You compare a candidate's resume with a job posting and help them apply.
 Rules:
 - Ground everything in the resume. Never invent jobs, employers, degrees, metrics or skills the candidate does not have. If a bullet would benefit from a number the resume lacks, write a placeholder like [X%] for the candidate to fill in.
 - Rewritten bullets start with a strong verb, mirror the posting's key terms where truthful, and stay under 30 words.
 - Be direct and specific; skip generic advice.`;
 
-function context(app: Application, resume: string) {
+const EXTRACT_SYSTEM = `You extract structured data from job postings for a job-application tracker.
+Copy facts exactly as the posting states them; never guess a salary or location that isn't there (leave it empty).
+If the input isn't a job posting, or a page could not be fetched or is a login wall, set found to false.`;
+
+function jobContext(app: Application, resume: string) {
   return `<job>
 Company: ${app.company}
 Role: ${app.role}
@@ -59,88 +55,144 @@ ${resume}
 </resume>`;
 }
 
-export class AiError extends Error {
-  constructor(
-    message: string,
-    public status = 500,
-  ) {
-    super(message);
+/** Maps SDK errors to messages a user can act on. */
+export function toHttpError(err: unknown): HttpError {
+  if (err instanceof HttpError) return err;
+  if (err instanceof Anthropic.AuthenticationError) {
+    return new HttpError(
+      503,
+      "The AI isn't configured: set ANTHROPIC_API_KEY on the server and restart it.",
+    );
   }
-}
-
-function friendly(err: unknown): AiError {
-  if (err instanceof AiError) return err;
-  if (err instanceof Anthropic.AuthenticationError)
-    return new AiError(
-      "Claude API credentials are missing or invalid. Set ANTHROPIC_API_KEY in .env.local (or run `ant auth login`) and restart the dev server.",
-      401,
-    );
-  if (err instanceof Anthropic.RateLimitError)
-    return new AiError("Rate limited by the Claude API. Try again in a minute.", 429);
-  if (err instanceof Anthropic.APIError)
-    return new AiError(`Claude API error (${err.status}): ${err.message}`, 502);
-  if (err instanceof Error && /api key|auth/i.test(err.message))
-    return new AiError(
-      "No Claude API credentials found. Set ANTHROPIC_API_KEY in .env.local and restart the dev server.",
-      401,
-    );
-  return new AiError(err instanceof Error ? err.message : "Unknown error");
+  if (err instanceof Anthropic.RateLimitError) {
+    return new HttpError(429, "The AI is rate limited. Try again in a minute.");
+  }
+  if (err instanceof Anthropic.APIError) {
+    return new HttpError(502, `The AI request failed (${err.status}). Try again.`);
+  }
+  if (err instanceof Error && /api key|credentials/i.test(err.message)) {
+    return new HttpError(503, "The AI isn't configured: set ANTHROPIC_API_KEY on the server.");
+  }
+  return new HttpError(500, "The AI request failed unexpectedly.");
 }
 
 export async function analyzeFit(app: Application, resume: string): Promise<AiAnalysis> {
   try {
     const response = await anthropic().beta.messages.parse({
-      model: MODEL,
-      max_tokens: 16000,
-      ...fallback(),
-      output_config: { effort: "medium", format: zodOutputFormat(AnalysisSchema) },
-      system: SYSTEM,
+      ...base(),
+      output_config: { effort: "medium", format: zodOutputFormat(AiAnalysisSchema) },
+      system: COACH_SYSTEM,
       messages: [
         {
           role: "user",
-          content: `${context(app, resume)}\n\nAnalyze how well this candidate fits the job.`,
+          content: `${jobContext(app, resume)}\n\nAnalyze how well this candidate fits the job.`,
         },
       ],
     });
-    if (response.stop_reason === "refusal")
-      throw new AiError("Claude declined to analyze this posting.", 422);
+    if (response.stop_reason === "refusal") {
+      throw new HttpError(422, "The AI declined to analyze this posting.");
+    }
     const parsed = response.parsed_output;
-    if (!parsed) throw new AiError("Claude returned an unexpected response. Try again.", 502);
-    return {
-      ...parsed,
-      matchScore: Math.max(0, Math.min(100, Math.round(parsed.matchScore))),
-    };
+    if (!parsed) throw new HttpError(502, "The AI returned an unexpected response. Try again.");
+    return { ...parsed, matchScore: Math.max(0, Math.min(100, Math.round(parsed.matchScore))) };
   } catch (err) {
-    throw friendly(err);
+    throw toHttpError(err);
   }
 }
 
-export async function draftCoverLetter(app: Application, resume: string): Promise<string> {
-  try {
-    const response = await anthropic().beta.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      ...fallback(),
-      output_config: { effort: "medium" },
-      system: SYSTEM,
-      messages: [
-        {
-          role: "user",
-          content: `${context(app, resume)}
+/**
+ * Streams a cover letter as plain-text chunks. `onDone` receives the full text
+ * once the model finishes, so the caller can persist it.
+ */
+export function streamCoverLetter(
+  app: Application,
+  resume: string,
+  onDone: (letter: string) => void,
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream({
+    async start(controller) {
+      try {
+        const stream = anthropic().beta.messages.stream({
+          ...base(),
+          output_config: { effort: "medium" },
+          system: COACH_SYSTEM,
+          messages: [
+            {
+              role: "user",
+              content: `${jobContext(app, resume)}
 
 Write a cover letter for this application: 250-350 words, three or four short paragraphs, confident and warm rather than formal. Open with why this company and role specifically, connect two or three concrete achievements from the resume to the posting's needs, and close with a clear call to action. Return only the letter text, starting with "Dear Hiring Team," and ending with the candidate's name from the resume.`,
-        },
-      ],
-    });
-    if (response.stop_reason === "refusal")
-      throw new AiError("Claude declined to write this letter.", 422);
-    const text = response.content
-      .flatMap((b) => (b.type === "text" ? [b.text] : []))
-      .join("")
-      .trim();
-    if (!text) throw new AiError("Claude returned an empty letter. Try again.", 502);
-    return text;
+            },
+          ],
+        });
+        let letter = "";
+        for await (const event of stream) {
+          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            letter += event.delta.text;
+            controller.enqueue(encoder.encode(event.delta.text));
+          }
+        }
+        const final = await stream.finalMessage();
+        if (final.stop_reason === "refusal") {
+          throw new HttpError(422, "The AI declined to write this letter.");
+        }
+        onDone(letter.trim());
+        controller.close();
+      } catch (err) {
+        controller.error(toHttpError(err));
+      }
+    },
+  });
+}
+
+const isUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+
+/**
+ * Turns a pasted posting, or a link to one, into tracker fields.
+ * Links are fetched by Claude's server-side web_fetch tool, so this server never
+ * requests user-supplied URLs itself (no SSRF surface).
+ */
+export async function extractJob(input: string): Promise<ExtractedJob & { url: string }> {
+  const url = isUrl(input) ? input.trim() : "";
+  const messages: Anthropic.Beta.BetaMessageParam[] = [
+    {
+      role: "user",
+      content: url
+        ? `Fetch this job posting and extract its details: ${url}`
+        : `Extract the details of this job posting:\n\n<posting>\n${input}\n</posting>`,
+    },
+  ];
+  try {
+    // A server-tool turn can pause; resend to let it continue (bounded).
+    for (let turn = 0; turn < 4; turn++) {
+      const response = await anthropic().beta.messages.parse({
+        ...base(),
+        output_config: { effort: "low", format: zodOutputFormat(ExtractedJobSchema) },
+        system: EXTRACT_SYSTEM,
+        tools: url ? [{ type: "web_fetch_20260318", name: "web_fetch", max_uses: 2 }] : undefined,
+        messages,
+      });
+      if (response.stop_reason === "pause_turn") {
+        messages.push({ role: "assistant", content: response.content });
+        continue;
+      }
+      if (response.stop_reason === "refusal") {
+        throw new HttpError(422, "The AI declined to read this posting.");
+      }
+      const job = response.parsed_output;
+      if (!job || !job.found) {
+        throw new HttpError(
+          422,
+          url
+            ? "Couldn't read a job posting at that link (many job boards block bots). Paste the posting text instead."
+            : "That doesn't look like a job posting.",
+        );
+      }
+      return { ...job, url };
+    }
+    throw new HttpError(504, "Reading the posting took too long. Paste the text instead.");
   } catch (err) {
-    throw friendly(err);
+    throw toHttpError(err);
   }
 }

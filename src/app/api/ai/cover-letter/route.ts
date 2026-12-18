@@ -1,15 +1,15 @@
-import { draftCoverLetter } from "@/lib/ai";
-import { getApplication, saveCoverLetter } from "@/lib/db";
-import { errorResponse, loadContext } from "../_shared";
+import { streamCoverLetter } from "@/lib/ai";
+import { saveCoverLetter } from "@/lib/db";
+import { handler } from "@/lib/http";
+import { loadAiContext } from "../context";
 
 export const maxDuration = 120;
 
-export async function POST(request: Request) {
-  try {
-    const { app, resume } = await loadContext(request);
-    saveCoverLetter(app.id, await draftCoverLetter(app, resume));
-    return Response.json(getApplication(app.id));
-  } catch (err) {
-    return errorResponse(err);
-  }
-}
+/** Streams the letter as plain text; it's saved once complete. */
+export const POST = handler(async (request: Request) => {
+  const { app, resume } = await loadAiContext(request);
+  const body = streamCoverLetter(app, resume, (letter) => saveCoverLetter(app.id, letter));
+  return new Response(body, {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+});
