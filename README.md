@@ -1,96 +1,97 @@
 # JobTrail
 
-**An AI-powered job application tracker.** Track every application on a drag-and-drop kanban board, see your pipeline metrics at a glance, and let Claude score your fit, rewrite your resume bullets and draft a cover letter for each posting.
+An AI-assisted job application tracker. Paste a job posting and Claude fills in the details; drag applications through a kanban pipeline; get a resume-fit score, tailored resume bullets and a streamed cover letter for every role.
 
-**[Live demo →](https://jobtrail-production-34955e08.up.railway.app)**
+**[Live demo →](https://jobtrail-production-34955e08.up.railway.app)** (sample data, read-only)
 
 ![JobTrail board](docs/screenshot.png)
 
 ## Features
 
-- **Kanban pipeline**: Wishlist → Applied → Interviewing → Offer / Rejected, with drag-and-drop between stages and optimistic UI updates.
-- **Pipeline analytics**: response rate, interview rate, active applications and weekly application volume, plus a live stage breakdown bar.
-- **AI fit analysis**: compares your resume with the job description and returns a 0–100 match score, the skills you already show, the gaps to address and interview prep tips.
-- **Resume tailoring**: rewrites your real experience into 4–6 bullets that mirror the posting's language, and never invents experience (it uses `[X%]` placeholders where a metric is missing).
-- **Cover letter drafts**: a specific, editable letter per application, saved alongside it.
-- **Search** across company, role, location and notes.
-- **Local-first**: everything is stored in a local SQLite database; your resume is sent to the AI only when you run an analysis.
+- **Smart import.** Paste a posting, or a link to one, and Claude extracts the company, role, location, salary and a cleaned-up description for you to review before saving.
+- **Kanban pipeline.** Wishlist → Applied → Interviewing → Offer / Rejected, with drag-and-drop and optimistic updates.
+- **Pipeline analytics.** Response rate, interview rate, weekly volume and a live stage breakdown.
+- **Follow-up nudges.** Applications with no reply for 7+ days are flagged on the board and counted in the stats.
+- **Resume fit analysis.** A 0–100 match score, matched skills, gaps, tailored bullets and interview prep, grounded in your actual resume (it uses `[X%]` placeholders rather than inventing metrics).
+- **Streamed cover letters** that appear as they're written and are saved for later.
+- **Public demo mode.** Visitors see sample data; the owner signs in for real data and AI.
+
+## Architecture
+
+```
+Browser ── typed API client (lib/api.ts) ──▶ Next.js Route Handlers ──▶ SQLite (node:sqlite)
+                                                  │
+                     Zod schemas (lib/schemas.ts) │ validate every request body
+                                                  ▼
+                                      Claude API (lib/ai.ts)
+                     structured outputs · streaming · server-side web fetch
+```
+
+- **One schema, three uses.** `lib/schemas.ts` defines each shape once with Zod. The server validates request bodies with it, the form validates with it before submitting, and Claude's structured output is constrained by it, so the UI never parses free-form model text.
+- **Thin route handlers.** Each handler is a few lines: `assertOwner()`, `parseBody(request, Schema)`, a data call. A shared `handler()` wrapper turns `HttpError`s into JSON responses and logs anything unexpected.
+- **No SSRF surface.** Job links are fetched by Claude's server-side `web_fetch` tool, never by this server.
+- **Auth that fails closed.** A single owner password; sessions are HMAC-signed, httpOnly cookies derived from it (changing the password signs everyone out). Sign-in is rate-limited, and a production deploy without a password is demo-only rather than open.
+- **Pure, tested core.** Stats, follow-up rules, validation, session tokens and the data layer are plain functions with unit tests. UI state lives in one hook (`useBoard`), so components only render.
 
 ## Tech stack
 
-| Layer      | Choice                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------------------- |
-| Framework  | Next.js 16 (App Router, Route Handlers), React 19, TypeScript                                        |
-| Styling    | Tailwind CSS v4                                                                                      |
-| Database   | SQLite via Node's built-in `node:sqlite` driver (no ORM, no native build step)                       |
-| AI         | Claude (`claude-opus-5-5`) through the official Anthropic TypeScript SDK                             |
-| Validation | Zod schemas → **structured outputs**, so the model's JSON is schema-checked before it reaches the UI |
-
-### Engineering notes
-
-- **Typed, schema-validated LLM output.** The fit analysis uses `messages.parse` with a Zod schema (`src/lib/ai.ts`), so the UI never has to parse free-form text.
-- **Graceful failure.** Typed SDK errors (auth, rate limit, API) map to clear messages in the UI; refusals are checked explicitly and the server-side model fallback is enabled.
-- **Grounded prompting.** The system prompt forbids inventing employers, metrics or skills: a common failure of AI resume tools.
-- **Thin REST API.** `GET/POST /api/applications`, `PATCH/DELETE /api/applications/:id`, `GET/PUT /api/profile`, `POST /api/ai/analyze`, `POST /api/ai/cover-letter`.
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · SQLite via Node's built-in `node:sqlite` · Zod · Anthropic SDK (`claude-opus-5-5`) · Vitest · Prettier · GitHub Actions · Railway
 
 ## Getting started
 
-Requires Node.js 22.13+ (for `node:sqlite`).
+Requires Node.js 22.13+.
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your Anthropic API key
-npm run dev
+cp .env.example .env.local   # add ANTHROPIC_API_KEY to use the AI features
+npm run dev                   # http://localhost:3000
 ```
 
-Open http://localhost:3000. The board is seeded with a few demo applications; delete them whenever you like. Click **My resume** to paste your resume, open any application, paste its job description and switch to **AI Assistant**.
+Locally (no `ADMIN_PASSWORD`) you're always the owner. Data lives in `data/jobtrail.db` (git-ignored).
 
-Data lives in `data/jobtrail.db` (git-ignored). Delete that file to start fresh.
+| Script           | What it does                                           |
+| ---------------- | ------------------------------------------------------ |
+| `npm run dev`    | Dev server                                             |
+| `npm test`       | Unit tests (Vitest)                                    |
+| `npm run check`  | Lint, typecheck, format check and tests (what CI runs) |
+| `npm run format` | Format with Prettier                                   |
 
-## Public demo mode
+## Configuration
 
-When `ADMIN_PASSWORD` is set, JobTrail runs as a portfolio-safe public site:
+| Variable            | Purpose                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY` | Enables the AI features                                               |
+| `ADMIN_PASSWORD`    | Turns on demo mode for visitors; the owner signs in with this         |
+| `DATA_DIR`          | Where the SQLite file lives (on Railway: the mounted volume, `/data`) |
 
-- **Visitors** get a sample board (including a pre-generated AI analysis on the Stripe card). They can drag cards around, but nothing is saved, and they never see your real data.
-- **The owner** signs in with the password (HMAC-signed, httpOnly session cookie) to see the real board and run the AI. Every write, resume and AI endpoint checks the session on the server, so visitors can't spend your API credits.
+## Deploying to Railway
 
-## Deploy to Railway
-
-Railway's persistent volumes let the SQLite database survive redeploys.
+A Railway volume keeps the SQLite database across deploys.
 
 ```bash
 npx @railway/cli login
-npx @railway/cli init                       # create a project
-npx @railway/cli up                         # first deploy creates the service
+npx @railway/cli init
+npx @railway/cli add --service jobtrail --variables "DATA_DIR=/data"
 npx @railway/cli volume add --mount-path /data
-npx @railway/cli variables --set DATA_DIR=/data --set ADMIN_PASSWORD=... --set ANTHROPIC_API_KEY=...
-npx @railway/cli domain                     # get a public URL
+npx @railway/cli variables --set ADMIN_PASSWORD=... --set ANTHROPIC_API_KEY=...
+npx @railway/cli up
+npx @railway/cli domain
 ```
 
 ## Project structure
 
 ```
 src/
-  app/
-    page.tsx                  # renders the dashboard
-    api/applications/         # CRUD route handlers
-    api/profile/              # saved resume
-    api/ai/analyze/           # fit analysis (structured output)
-    api/ai/cover-letter/      # cover letter draft
-  components/
-    Dashboard.tsx             # header, stats, pipeline bar, kanban board
-    ApplicationDrawer.tsx     # details form + AI assistant panel
-    ResumeModal.tsx
-    ui.tsx                    # avatars, score ring, badges
+  app/api/            route handlers: applications, profile, auth, ai/{import,analyze,cover-letter}
+  components/         Header, StatsOverview, Board, drawer/, modals/, ui primitives
+  hooks/useBoard.ts   board state, optimistic moves, auth
   lib/
-    db.ts                     # SQLite schema, queries, demo seed
-    ai.ts                     # Claude prompts and calls
-    types.ts
+    schemas.ts        Zod schemas + types (shared client/server)
+    db.ts             SQLite data layer
+    ai.ts             Claude prompts and calls
+    auth.ts           cookie sessions   ·  session.ts  pure token + rate-limit logic
+    http.ts           handler wrapper, body parsing, errors
+    stats.ts          pipeline stats and follow-up rules
+    api.ts            typed browser client
+    demo.ts           sample data for visitors
 ```
-
-## Roadmap ideas
-
-- Auth + Postgres for multi-user hosting
-- Import a job posting from its URL
-- Follow-up reminders for stale applications
-- Export the pipeline to CSV
